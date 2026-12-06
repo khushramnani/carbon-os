@@ -22,3 +22,8 @@ Date: 2026-12-06. Status: accepted.
 ## Phase 1 notes
 - DB tests run on PGlite (in-process Postgres), so the isolation suite needs no Supabase. Migrations are Drizzle-generated plus one custom SQL file (deny-all RLS, append-only audit triggers). Not yet run against real Supabase/Hyperdrive.
 - UI: plain CSS variables (tokens contrast-checked at 4.5:1 for all text/background pairs, both themes), no Tailwind/shadcn yet; web fonts not loaded (system fallback). Banned UI words live in docs/banned-words.txt (not yet enforced).
+
+## Phase 2 notes
+- `packages/core/src/methodology`: normalize/findQuote (offsets map back to original page text, min 15 chars, case-sensitive, no de-hyphenation), page-boundary chunking with 1-page overlap, needsOcr (>50% sparse pages), dedupe key (SHA-256 of versionId + normalized text), merge (prefers verified copy), `extractMethodology` pipeline, and an evaluation scorer. 10 tests pass using a fake extractor. Not yet run against a real PDF or Gemini.
+- DB: methodology, version, requirement, page, chunk, job, task, ai_run and ai_budget tables added with deny-all RLS. Requirement review columns, dedupe unique index and job-task idempotency key are in place.
+- Not built yet: upload route + queue task wiring, browser PDF.js text extraction (free plan), job tray, requirement review screen and PDF pane, eval run in CI, AI budget check.
