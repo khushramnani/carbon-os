@@ -24,6 +24,11 @@ export async function resolveContext(db: Db, userId: string, orgId: string): Pro
   return m ? { userId, orgId, role: m.role, readOnly: m.isDemo } : null;
 }
 
+// Flip an organization to the read-only demo. Called by the seed script only.
+export async function markDemo(db: Db, orgId: string) {
+  await db.update(organizations).set({ isDemo: true }).where(eq(organizations.id, orgId));
+}
+
 export const DEMO_VIEWER_ID = "00000000-0000-4000-8000-0000000000ff";
 
 // The public demo has no sign-up. Anonymous visitors get a Reviewer-role, read-only context for the demo org.

@@ -5,12 +5,14 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { buildSummary } from "@carbonos/core/traceability";
 import {
-  applicabilityRepo, demoContext, evidenceRepo, findingsRepo, ForbiddenError, linksRepo, monitoringRepo, projectsRepo, provenanceGraph, reportInputs, summaryInputs,
+  applicabilityRepo, type Db, demoContext, evidenceRepo, findingsRepo, ForbiddenError, linksRepo, monitoringRepo, projectsRepo, provenanceGraph, reportInputs, summaryInputs,
 } from "@carbonos/db";
 import { DEMO_OWNER, seedDemo } from "./seed.ts";
 
-const db = drizzle(new PGlite());
-await migrate(db, { migrationsFolder: "../packages/db/migrations" });
+// Cast: pnpm installs separate drizzle-orm variants per peer set, whose classes are not type-compatible.
+const raw = drizzle(new PGlite());
+await migrate(raw, { migrationsFolder: "../packages/db/migrations" });
+const db = raw as unknown as Db;
 const seeded = await seedDemo(db);
 const ctx = (await demoContext(db))!;
 const project = (await projectsRepo(db, ctx).list())[0];

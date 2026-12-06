@@ -1,8 +1,7 @@
-import { eq } from "drizzle-orm";
 import {
-  applicabilityRepo, coverageInputs, demoContext, type Db, evidenceRepo, findingsRepo, linksRepo, monitoringRepo, projectsRepo, resolveContext, signUp,
+  applicabilityRepo, coverageInputs, demoContext, type Db, evidenceRepo, findingsRepo, linksRepo, markDemo, monitoringRepo, projectsRepo, resolveContext, signUp,
 } from "@carbonos/db";
-import { documentChunks, documentPages, files, methodologies, methodologyRequirements, methodologyVersions, organizations } from "@carbonos/db/schema";
+import { documentChunks, documentPages, files, methodologies, methodologyRequirements, methodologyVersions } from "@carbonos/db/schema";
 import { missingEvidence } from "@carbonos/core/evidence";
 import { chunkPages, findQuote, mergeRequirements, verifyRequirements, type ExtractedRequirement, type Page } from "@carbonos/core/methodology";
 import { dateMismatches, detectMonitoring, extractDateFacts, parseCsv, toObservations } from "@carbonos/core/monitoring";
@@ -120,6 +119,6 @@ export async function seedDemo(db: Db) {
   const gap = (await f.list(project.id)).find((x) => x.detectorId === "missing_values")!;
   await f.review(gap.id, "dismissed", "Meter was offline that month (sample reason).");
 
-  await db.update(organizations).set({ isDemo: true }).where(eq(organizations.id, org.id));
+  await markDemo(db, org.id);
   return { orgId: org.id, projectId: project.id, created: true as const };
 }
