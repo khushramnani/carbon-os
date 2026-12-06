@@ -49,3 +49,10 @@ Date: 2026-12-06. Status: accepted.
 - Report: print-styled static HTML (all dynamic values escaped, wording tested against the banned-words list) and a requirements CSV with spreadsheet formula-injection guarding. Reports are generated on demand; the `reports` table is not created (nothing to store yet).
 - Gallery at /design uses SAMPLE data.
 - Not built: API routes serving report/CSV/graph (need auth + Hyperdrive), real project/dashboard pages, graph expand/filter controls, the Playwright journey (needs the app wired end to end; blueprint section 14 is not in the audit doc).
+
+## Phase 6 notes
+- Demo: org flag `is_demo` makes `resolveContext` return `readOnly`, which every write path refuses. Seed is synthetic, idempotent, flips the flag last, fixed owner id. `markDemo` lives in db so the seed never mixes drizzle copies (pnpm installs variants per peer set; their types are not interchangeable, hence casts at driver call sites).
+- Security: atomic AI budget (single upsert with a WHERE guard; tested with 12 concurrent reservations), upload validation by signature with delete-on-failure, `errorResponse` (known errors fixed codes, unknown logged with request id), security headers via next.config, rate-limit helper that fails closed in production, `roles.sql` (runtime role, anon/authenticated denied, append-only grants) tested on PGlite.
+- Spike routes gated by `SPIKE_TOKEN` (404 otherwise) and the live Worker redeployed with a random, undisclosed token. The deploy had to drop the R2 binding temporarily because R2 is not enabled; the committed config keeps it. Redeploy after enabling R2.
+- Dependencies: audit clean after updating vite and overriding ws, fflate and the esbuild under drizzle-kit's loader. Licence review in docs/licensing.md.
+- Open: project LICENSE choice, name availability check, CSP nonces, rate-limit binding, real auth.
