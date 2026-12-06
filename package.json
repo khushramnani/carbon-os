@@ -1,6 +1,14 @@
-﻿{
+{
   "name": "carbonos",
   "private": true,
   "packageManager": "pnpm@10.34.7",
-  "scripts": { "dev": "pnpm --filter web dev", "typecheck": "pnpm -r typecheck" }
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "typecheck": "pnpm --filter @carbonos/db typecheck",
+    "lint": "biome lint",
+    "test": "pnpm -r --if-present test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10"
+  }
 }
