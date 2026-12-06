@@ -8,6 +8,7 @@ export type OrgContext = { userId: string; orgId: string; role: Role };
 
 export class ForbiddenError extends Error {}
 export class NotFoundError extends Error {}
+export class InvalidTransitionError extends Error {}
 
 export const requireWrite = (ctx: OrgContext) => {
   if (ctx.role !== "owner" && ctx.role !== "member") throw new ForbiddenError("role cannot write");

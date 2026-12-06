@@ -28,3 +28,7 @@ h1 { font-size: 20px; margin: 0 0 16px; }
 .tone-neutral { color: var(--muted); } .tone-ok { color: var(--accent); } .tone-warn { color: var(--warning); }
 .tone-bad { color: var(--critical); } .tone-info { color: var(--info); }
 .chip.dashed { border-style: dashed; }
+.chart { margin: 16px 0; max-width: 680px; } .chart svg { width: 100%; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.chart .flag { fill: var(--critical); stroke: var(--text); stroke-width: 1; }
+.chart table { border-collapse: collapse; font-size: 13px; } .chart th, .chart td { text-align: left; padding: 0 12px 0 0; height: 36px; border-bottom: 1px solid var(--border); }
+.mono { font-family: var(--font-mono); }

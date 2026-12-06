@@ -43,6 +43,20 @@
       "when": 1796568396487,
       "tag": "0005_phase3_rls_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796568755688,
+      "tag": "0006_steep_catseye",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796568757275,
+      "tag": "0007_phase4_rls_append_only",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigserial, bigint, boolean, date, index, integer, jsonb, pgSchema, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigserial, bigint, boolean, date, doublePrecision, index, integer, jsonb, pgSchema, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 // Everything lives in `app`, which Supabase's Data API does not expose.
 export const app = pgSchema("app");
@@ -249,6 +249,7 @@ export const findings = app.table("findings", {
   status: findingStatusEnum("status").notNull().default("open"),
   dedupeKey: text("dedupe_key").notNull(),
   aiRunId: uuid("ai_run_id").references(() => aiRuns.id),
+  datasetId: uuid("dataset_id").references(() => monitoringDatasets.id),
   createdAt: created(),
 }, (t) => [unique("finding_dedupe").on(t.projectId, t.dedupeKey), index("findings_project_idx").on(t.projectId)]);
 
@@ -261,3 +262,46 @@ export const findingEvidence = app.table("finding_evidence", {
   findingId: uuid("finding_id").notNull().references(() => findings.id),
   evidenceFileId: uuid("evidence_file_id").notNull().references(() => evidenceFiles.id),
 }, (t) => [primaryKey({ columns: [t.findingId, t.evidenceFileId] })]);
+// ---- Phase 4: monitoring and findings ----
+export const frequencyEnum = app.enum("frequency", ["daily", "monthly", "quarterly", "annual"]);
+
+export const monitoringDatasets = app.table("monitoring_datasets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  orgId: uuid("org_id").notNull().references(() => organizations.id),
+  projectId: uuid("project_id").notNull().references(() => projects.id),
+  fileId: uuid("file_id").notNull().references(() => files.id),
+  name: text("name").notNull(),
+  unit: text("unit"),
+  frequency: frequencyEnum("frequency"), // null = skip the missing-period check
+  thresholdMin: doublePrecision("threshold_min"),
+  thresholdMax: doublePrecision("threshold_max"),
+  columnMapping: jsonb("column_mapping").notNull(),
+  rowCount: integer("row_count").notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdAt: created(),
+}, (t) => [index("datasets_project_idx").on(t.projectId)]);
+
+// row_number is the 1-based data row in the CSV, so any finding can cite its source record.
+export const monitoringObservations = app.table("monitoring_observations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  datasetId: uuid("dataset_id").notNull().references(() => monitoringDatasets.id),
+  rowNumber: integer("row_number").notNull(),
+  period: date("period"),
+  value: doublePrecision("value"),
+  raw: jsonb("raw").notNull(),
+}, (t) => [unique("observation_row").on(t.datasetId, t.rowNumber)]);
+
+export const findingObservations = app.table("finding_observations", {
+  findingId: uuid("finding_id").notNull().references(() => findings.id),
+  observationId: uuid("observation_id").notNull().references(() => monitoringObservations.id),
+}, (t) => [primaryKey({ columns: [t.findingId, t.observationId] })]);
+
+// Append-only history of decisions on a finding.
+export const findingReviews = app.table("finding_reviews", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  findingId: uuid("finding_id").notNull().references(() => findings.id),
+  reviewerId: uuid("reviewer_id").notNull(),
+  decision: findingStatusEnum("decision").notNull(),
+  note: text("note"),
+  createdAt: created(),
+}, (t) => [index("finding_reviews_idx").on(t.findingId)]);

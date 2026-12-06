@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
-import { audit, type Db, NotFoundError, type OrgContext, requireWrite } from "./internal.ts";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { audit, type Db, InvalidTransitionError, NotFoundError, type OrgContext, requireWrite } from "./internal.ts";
 import {
-  evidenceFiles, evidenceItems, files, findingRequirements, findings, methodologyRequirements,
-  projectRequirements, projects, requirementEvidenceLinks,
+  evidenceFiles, evidenceItems, files, findingEvidence, findingObservations, findingRequirements, findingReviews, findings,
+  methodologyRequirements, monitoringDatasets, monitoringObservations, projectRequirements, projects, requirementEvidenceLinks,
 } from "./schema.ts";
 
 const sha256Hex = async (s: string) =>
@@ -197,31 +197,153 @@ export async function candidateChunks(db: Db, ctx: OrgContext, projectId: string
 export type FindingDraft = {
   detectorId: string; detectorVersion: string; origin: "rule" | "statistic" | "ai" | "person"; severity: "high" | "medium" | "low";
   title: string; explanation: string; dedupeKey: string; requirementIds: string[];
+  datasetId?: string | null; observationIds?: string[]; evidenceFileIds?: string[];
 };
+
+type Sources = { requirementIds?: string[]; datasetId?: string | null; observationIds?: string[]; evidenceFileIds?: string[] };
+
+// Every source a finding cites must belong to this project and org.
+async function assertSources(db: Db, ctx: OrgContext, p: { id: string; methodologyVersionId: string | null }, s: Sources) {
+  const reqs = s.requirementIds ?? [];
+  if (reqs.length) {
+    const allowed = await requirementIdsFor(db, p.methodologyVersionId);
+    if (reqs.some((id) => !allowed.has(id))) throw new NotFoundError("requirement not found");
+  }
+  if (s.datasetId) {
+    const [d] = await db.select({ id: monitoringDatasets.id }).from(monitoringDatasets)
+      .where(and(eq(monitoringDatasets.id, s.datasetId), eq(monitoringDatasets.projectId, p.id), eq(monitoringDatasets.orgId, ctx.orgId)));
+    if (!d) throw new NotFoundError("dataset not found");
+  }
+  const obs = [...new Set(s.observationIds ?? [])];
+  if (obs.length) {
+    const rows = await db.select({ id: monitoringObservations.id }).from(monitoringObservations)
+      .innerJoin(monitoringDatasets, eq(monitoringDatasets.id, monitoringObservations.datasetId))
+      .where(and(inArray(monitoringObservations.id, obs), eq(monitoringDatasets.projectId, p.id), eq(monitoringDatasets.orgId, ctx.orgId)));
+    if (rows.length !== obs.length) throw new NotFoundError("observation not found");
+  }
+  const ev = [...new Set(s.evidenceFileIds ?? [])];
+  if (ev.length) {
+    const rows = await db.select({ id: evidenceFiles.id }).from(evidenceFiles)
+      .innerJoin(evidenceItems, eq(evidenceItems.id, evidenceFiles.itemId))
+      .where(and(inArray(evidenceFiles.id, ev), eq(evidenceItems.projectId, p.id), eq(evidenceItems.orgId, ctx.orgId)));
+    if (rows.length !== ev.length) throw new NotFoundError("evidence not found");
+  }
+}
+
+async function insertFinding(tx: Db, ctx: OrgContext, projectId: string, d: FindingDraft) {
+  const { requirementIds, observationIds = [], evidenceFileIds = [], ...row } = d;
+  const [f] = await tx.insert(findings).values({ ...row, orgId: ctx.orgId, projectId }).onConflictDoNothing().returning({ id: findings.id });
+  if (!f) return null;
+  if (requirementIds.length) await tx.insert(findingRequirements).values(requirementIds.map((requirementId) => ({ findingId: f.id, requirementId })));
+  const obs = [...new Set(observationIds)];
+  for (let i = 0; i < obs.length; i += 1000) await tx.insert(findingObservations).values(obs.slice(i, i + 1000).map((observationId) => ({ findingId: f.id, observationId })));
+  const ev = [...new Set(evidenceFileIds)];
+  if (ev.length) await tx.insert(findingEvidence).values(ev.map((evidenceFileId) => ({ findingId: f.id, evidenceFileId })));
+  await audit(tx, ctx, "finding.created", "finding", f.id, { detectorId: d.detectorId });
+  return f.id as string;
+}
 
 // The one place findings are written. Re-running a detector cannot create the same finding twice.
 export function findingsRepo(db: Db, ctx: OrgContext) {
+  async function mine(findingId: string) {
+    const [f] = await db.select().from(findings).where(and(eq(findings.id, findingId), eq(findings.orgId, ctx.orgId)));
+    return f ?? null;
+  }
   return {
     async createMany(projectId: string, drafts: FindingDraft[]) {
       requireWrite(ctx);
       const p = await getProject(db, ctx, projectId);
-      const allowed = await requirementIdsFor(db, p.methodologyVersionId);
-      for (const d of drafts) if (d.requirementIds.some((id) => !allowed.has(id))) throw new NotFoundError("requirement not found");
+      for (const d of drafts) await assertSources(db, ctx, p, d);
       let created = 0;
-      await db.transaction(async (tx) => {
-        for (const { requirementIds, ...d } of drafts) {
-          const [row] = await tx.insert(findings).values({ ...d, orgId: ctx.orgId, projectId }).onConflictDoNothing().returning({ id: findings.id });
-          if (!row) continue;
-          created++;
-          if (requirementIds.length) await tx.insert(findingRequirements).values(requirementIds.map((requirementId) => ({ findingId: row.id, requirementId })));
-          await audit(tx, ctx, "finding.created", "finding", row.id, { detectorId: d.detectorId });
-        }
-      });
+      await db.transaction(async (tx) => { for (const d of drafts) if (await insertFinding(tx, ctx, projectId, d)) created++; });
       return created;
+    },
+    // Any member may raise a finding by hand, a Reviewer included: it is a reviewing act, and origin is recorded as Person.
+    async addManual(projectId: string, input: { title: string; explanation: string; severity: "high" | "medium" | "low" } & Sources) {
+      if (!input.title.trim() || !input.explanation.trim()) throw new Error("title and explanation are required");
+      const p = await getProject(db, ctx, projectId);
+      await assertSources(db, ctx, p, input);
+      return db.transaction(async (tx) => {
+        const id = await insertFinding(tx, ctx, projectId, {
+          detectorId: "manual", detectorVersion: "1", origin: "person", severity: input.severity, title: input.title, explanation: input.explanation,
+          dedupeKey: `manual:${crypto.randomUUID()}`, requirementIds: input.requirementIds ?? [], datasetId: input.datasetId,
+          observationIds: input.observationIds, evidenceFileIds: input.evidenceFileIds,
+        });
+        return id!;
+      });
+    },
+    // open -> resolved | dismissed, and back to open. Dismissing needs a reason. History is append-only.
+    async review(findingId: string, decision: "open" | "resolved" | "dismissed", note?: string) {
+      const f = await mine(findingId);
+      if (!f) throw new NotFoundError("finding not found");
+      const ok = f.status === "open" ? decision !== "open" : decision === "open";
+      if (!ok) throw new InvalidTransitionError(`cannot go from ${f.status} to ${decision}`);
+      if (decision === "dismissed" && !note?.trim()) throw new Error("a reason is required to dismiss a finding");
+      return db.transaction(async (tx) => {
+        await tx.insert(findingReviews).values({ findingId, reviewerId: ctx.userId, decision, note });
+        const [row] = await tx.update(findings).set({ status: decision }).where(and(eq(findings.id, findingId), eq(findings.status, f.status))).returning();
+        if (!row) throw new InvalidTransitionError("finding changed, reload and retry");
+        await audit(tx, ctx, `finding.${decision}`, "finding", findingId, { note });
+        return row;
+      });
+    },
+    async get(findingId: string) {
+      const f = await mine(findingId);
+      if (!f) return null;
+      const [requirements, evidence, observations, reviews] = await Promise.all([
+        db.select({ id: findingRequirements.requirementId }).from(findingRequirements).where(eq(findingRequirements.findingId, findingId)),
+        db.select({ id: findingEvidence.evidenceFileId }).from(findingEvidence).where(eq(findingEvidence.findingId, findingId)),
+        db.select({ id: monitoringObservations.id, rowNumber: monitoringObservations.rowNumber, period: monitoringObservations.period, value: monitoringObservations.value })
+          .from(findingObservations).innerJoin(monitoringObservations, eq(monitoringObservations.id, findingObservations.observationId))
+          .where(eq(findingObservations.findingId, findingId)).orderBy(asc(monitoringObservations.rowNumber)),
+        db.select().from(findingReviews).where(eq(findingReviews.findingId, findingId)).orderBy(asc(findingReviews.createdAt), asc(findingReviews.id)),
+      ]);
+      return { ...f, requirementIds: requirements.map((r: any) => r.id), evidenceFileIds: evidence.map((e: any) => e.id), observations, reviews };
+    },
+    async list(projectId: string, opts: { status?: "open" | "resolved" | "dismissed" } = {}) {
+      await getProject(db, ctx, projectId);
+      const where = and(eq(findings.projectId, projectId), eq(findings.orgId, ctx.orgId), opts.status ? eq(findings.status, opts.status) : undefined);
+      return db.select().from(findings).where(where).orderBy(desc(findings.createdAt));
+    },
+  };
+}
+
+export type DatasetInput = {
+  fileId: string; name: string; unit?: string | null; frequency?: "daily" | "monthly" | "quarterly" | "annual" | null;
+  thresholdMin?: number | null; thresholdMax?: number | null; columnMapping: { period: string; value: string };
+  observations: { rowNumber: number; period: string | null; value: number | null; raw: Record<string, string> }[];
+};
+
+export function monitoringRepo(db: Db, ctx: OrgContext) {
+  async function dataset(id: string) {
+    const [d] = await db.select().from(monitoringDatasets).where(and(eq(monitoringDatasets.id, id), eq(monitoringDatasets.orgId, ctx.orgId)));
+    if (!d) throw new NotFoundError("dataset not found");
+    return d;
+  }
+  return {
+    async importDataset(projectId: string, input: DatasetInput) {
+      requireWrite(ctx);
+      await getProject(db, ctx, projectId);
+      const [file] = await db.select({ id: files.id }).from(files).where(and(eq(files.id, input.fileId), eq(files.orgId, ctx.orgId)));
+      if (!file) throw new NotFoundError("file not found");
+      const { observations, ...meta } = input;
+      return db.transaction(async (tx) => {
+        const [d] = await tx.insert(monitoringDatasets).values({ ...meta, orgId: ctx.orgId, projectId, rowCount: observations.length, createdBy: ctx.userId }).returning();
+        for (let i = 0; i < observations.length; i += 1000)
+          await tx.insert(monitoringObservations).values(observations.slice(i, i + 1000).map((o) => ({ ...o, datasetId: d.id })));
+        await audit(tx, ctx, "dataset.imported", "dataset", d.id, { rows: observations.length });
+        return d;
+      });
     },
     async list(projectId: string) {
       await getProject(db, ctx, projectId);
-      return db.select().from(findings).where(and(eq(findings.projectId, projectId), eq(findings.orgId, ctx.orgId))).orderBy(desc(findings.createdAt));
+      return db.select().from(monitoringDatasets).where(and(eq(monitoringDatasets.projectId, projectId), eq(monitoringDatasets.orgId, ctx.orgId))).orderBy(desc(monitoringDatasets.createdAt));
+    },
+    get: dataset,
+    async observations(datasetId: string, opts: { limit?: number; offset?: number } = {}) {
+      await dataset(datasetId);
+      const q = db.select().from(monitoringObservations).where(eq(monitoringObservations.datasetId, datasetId)).orderBy(asc(monitoringObservations.rowNumber));
+      return opts.limit ? q.limit(opts.limit).offset(opts.offset ?? 0) : q;
     },
   };
 }

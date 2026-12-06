@@ -14,6 +14,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@carbonos/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@vinext/cloudflare':
         specifier: ^1.5.0
         version: 1.5.0(@cloudflare/vite-plugin@2.0.0-rc.9(@types/node@26.6.11)(vite@8.3.0(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.15))(workerd@1.20261201.1))(cf@1.0.0-rc.7(@types/node@26.6.11))(vinext@1.4.7(@types/node@26.6.11)(@vitejs/plugin-react@6.3.1(vite@8.3.0(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.15)))(@vitejs/plugin-rsc@0.5.41(react-dom@19.3.1(react@19.3.1))(react-server-dom-webpack@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(webpack@5.113.0(esbuild@0.28.2)))(react@19.3.1)(vite@8.3.0(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.15)))(next@16.5.0(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-server-dom-webpack@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(webpack@5.113.0(esbuild@0.28.2)))(react@19.3.1)(vite@8.3.0(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.15)))
@@ -86,6 +89,9 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261203.1)(@electric-sql/pglite@0.6.1)
     devDependencies:
+      '@carbonos/core':
+        specifier: workspace:*
+        version: link:../core
       '@electric-sql/pglite':
         specifier: ^0.6.1
         version: 0.6.1

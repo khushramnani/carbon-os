@@ -11,6 +11,7 @@
     "test": "node --experimental-strip-types --test lib/auth.test.ts"
   },
   "dependencies": {
+    "@carbonos/core": "workspace:*",
     "@vinext/cloudflare": "^1.5.0",
     "jose": "^6.3.0",
     "next": "^16.5.0",

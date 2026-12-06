@@ -34,3 +34,11 @@ Date: 2026-12-06. Status: accepted.
 - Decision: only links on the CURRENT evidence version count toward coverage; replacing a file means re-linking.
 - Candidate search is Postgres full-text (OR of requirement title/category/expected-evidence words). Matcher quotes are verified like requirement quotes; unmatched quotes are kept flagged, invented chunk ids dropped.
 - Not built: evidence upload and download routes (need R2), parse/chunk task wiring for evidence, the matching job, the link review screen and PDF pane, project pages.
+
+## Phase 4 notes
+- CSV: own RFC 4180 parser (no dependency), 100,000 row cap. Only YYYY-MM-DD and YYYY-MM periods are read; other formats (e.g. 03/04/2025) become null and are flagged rather than guessed. Values are plain decimals.
+- Detectors (rule, v1): missing_values, duplicate_periods, missing_periods (needs dataset frequency), threshold_breach (needs min/max). Each returns one aggregated finding per dataset citing its rows via finding_observations; dedupe keys make re-runs idempotent. Threshold limits are part of the key, so changing limits raises a new finding.
+- Cross-document date mismatch: the model extracts dated facts, quotes are verified on the page, a rule compares them. Origin is recorded as AI since a wrong extraction would raise a wrong finding; both quotes are in the explanation. Facts are not persisted yet.
+- Lifecycle: open -> resolved/dismissed and back to open; dismissing needs a reason; finding_reviews is append-only (trigger). Decision: any member including a Reviewer may review findings and raise manual findings; only owner/member may import datasets or run detectors.
+- Chart: SVG with diamond markers for flagged points plus a table alternative. Dashboard shows labelled SAMPLE data only; replace when projects exist.
+- Not built: CSV upload route and column-mapping screen (need R2/auth), the job that runs detectors, finding list/detail screens, persistence for date facts.
