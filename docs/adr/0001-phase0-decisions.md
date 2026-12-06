@@ -11,3 +11,4 @@ Date: 2026-12-06. Status: accepted.
 - vinext 1.4.7 serves a Server Component and a route handler locally (`pnpm --filter web dev:vinext`).
 - `vinext init` asked for CDN cache, data cache and image options. Chose none for all (not specified in the plan).
 - `cloudflare.config.ts` needs Node >= 22.18 (native type stripping). On 22.17, set `NODE_OPTIONS=--experimental-strip-types`.
+- Deployed web Worker (Server Component + route handler) to Cloudflare Workers; both routes verified live. Deploy uses the `cf` CLI (`cf auth login`), separate from wrangler, and also needs the Node type-stripping flag.
