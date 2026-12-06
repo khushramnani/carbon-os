@@ -2,5 +2,6 @@ packages:
   - apps/*
   - workers/*
   - packages/*
+  - demo
 allowBuilds:
   workerd: true

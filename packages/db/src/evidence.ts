@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { audit, type Db, InvalidTransitionError, NotFoundError, type OrgContext, requireWrite } from "./internal.ts";
+import { audit, type Db, InvalidTransitionError, NotFoundError, type OrgContext, requireMember, requireWrite } from "./internal.ts";
 import {
   evidenceFiles, evidenceItems, files, findingEvidence, findingObservations, findingRequirements, findingReviews, findings,
   methodologyRequirements, monitoringDatasets, monitoringObservations, projectRequirements, projects, requirementEvidenceLinks,
@@ -133,6 +133,7 @@ export function linksRepo(db: Db, ctx: OrgContext) {
     },
     // Any member of the org, including a Reviewer, may decide a pending suggestion. Decided links are not overwritten.
     async review(linkId: string, decision: "accepted" | "rejected") {
+      requireMember(ctx);
       return db.transaction(async (tx) => {
         const [mine] = await tx.select({ id: requirementEvidenceLinks.id }).from(requirementEvidenceLinks)
           .innerJoin(projects, eq(projects.id, requirementEvidenceLinks.projectId))
@@ -260,6 +261,7 @@ export function findingsRepo(db: Db, ctx: OrgContext) {
     },
     // Any member may raise a finding by hand, a Reviewer included: it is a reviewing act, and origin is recorded as Person.
     async addManual(projectId: string, input: { title: string; explanation: string; severity: "high" | "medium" | "low" } & Sources) {
+      requireMember(ctx);
       if (!input.title.trim() || !input.explanation.trim()) throw new Error("title and explanation are required");
       const p = await getProject(db, ctx, projectId);
       await assertSources(db, ctx, p, input);
@@ -274,6 +276,7 @@ export function findingsRepo(db: Db, ctx: OrgContext) {
     },
     // open -> resolved | dismissed, and back to open. Dismissing needs a reason. History is append-only.
     async review(findingId: string, decision: "open" | "resolved" | "dismissed", note?: string) {
+      requireMember(ctx);
       const f = await mine(findingId);
       if (!f) throw new NotFoundError("finding not found");
       const ok = f.status === "open" ? decision !== "open" : decision === "open";

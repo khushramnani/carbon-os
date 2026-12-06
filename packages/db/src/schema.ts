@@ -9,6 +9,7 @@ const created = () => timestamp("created_at", { withTimezone: true }).notNull().
 export const organizations = app.table("organizations", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
+  isDemo: boolean("is_demo").notNull().default(false),
   createdAt: created(),
 });
 

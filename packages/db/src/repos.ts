@@ -16,12 +16,21 @@ export async function signUp(db: Db, input: { userId: string; displayName: strin
 }
 
 // Build the context from the database, never from client-supplied role claims.
+// A demo organization is read-only for everyone, whatever their role.
 export async function resolveContext(db: Db, userId: string, orgId: string): Promise<OrgContext | null> {
-  const [m] = await db.select().from(organizationMembers)
+  const [m] = await db.select({ role: organizationMembers.role, isDemo: organizations.isDemo }).from(organizationMembers)
+    .innerJoin(organizations, eq(organizations.id, organizationMembers.orgId))
     .where(and(eq(organizationMembers.userId, userId), eq(organizationMembers.orgId, orgId)));
-  return m ? { userId, orgId, role: m.role } : null;
+  return m ? { userId, orgId, role: m.role, readOnly: m.isDemo } : null;
 }
 
+export const DEMO_VIEWER_ID = "00000000-0000-4000-8000-0000000000ff";
+
+// The public demo has no sign-up. Anonymous visitors get a Reviewer-role, read-only context for the demo org.
+export async function demoContext(db: Db): Promise<OrgContext | null> {
+  const [o] = await db.select({ id: organizations.id }).from(organizations).where(eq(organizations.isDemo, true)).limit(1);
+  return o ? { userId: DEMO_VIEWER_ID, orgId: o.id, role: "reviewer", readOnly: true } : null;
+}
 export type ProjectInput = {
   name: string;
   developerOrganization?: string | null;

@@ -1,0 +1,23 @@
+{
+  "name": "@carbonos/demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "seed": "node --experimental-strip-types src/cli.ts"
+  },
+  "dependencies": {
+    "@carbonos/core": "workspace:*",
+    "@carbonos/db": "workspace:*",
+    "@carbonos/platform": "workspace:*",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "latest",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "drizzle-orm": "latest",
+    "typescript": "^7.0.2"
+  }
+}
