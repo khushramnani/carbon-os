@@ -1,7 +1,7 @@
 {
   "name": "@carbonos/core", "private": true, "type": "module",
-  "exports": { "./methodology": "./src/methodology/index.ts" },
-  "scripts": { "test": "node --experimental-strip-types --test src/methodology/*.test.ts", "typecheck": "tsc --noEmit" },
+  "exports": { "./methodology": "./src/methodology/index.ts", "./evidence": "./src/evidence/index.ts" },
+  "scripts": { "test": "node --experimental-strip-types --test src/*/*.test.ts", "typecheck": "tsc --noEmit" },
   "dependencies": { "zod": "^4.0.0", "@carbonos/platform": "workspace:*" },
   "devDependencies": { "typescript": "^7.0.2", "@types/node": "^26.6.11" }
 }

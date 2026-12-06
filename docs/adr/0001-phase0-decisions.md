@@ -27,3 +27,10 @@ Date: 2026-12-06. Status: accepted.
 - `packages/core/src/methodology`: normalize/findQuote (offsets map back to original page text, min 15 chars, case-sensitive, no de-hyphenation), page-boundary chunking with 1-page overlap, needsOcr (>50% sparse pages), dedupe key (SHA-256 of versionId + normalized text), merge (prefers verified copy), `extractMethodology` pipeline, and an evaluation scorer. 10 tests pass using a fake extractor. Not yet run against a real PDF or Gemini.
 - DB: methodology, version, requirement, page, chunk, job, task, ai_run and ai_budget tables added with deny-all RLS. Requirement review columns, dedupe unique index and job-task idempotency key are in place.
 - Not built yet: upload route + queue task wiring, browser PDF.js text extraction (free plan), job tray, requirement review screen and PDF pane, eval run in CI, AI budget check.
+
+## Phase 3 notes
+- DB: evidence items + versions (one current per item, enforced by a partial unique index), per-project applicability (no row = undecided), requirement-evidence links (AI suggestions pending until a person decides; dedupe on quote hash), findings with requirement join table and dedupe key. `projects.methodology_version_id` added; a project may only use a public methodology or its own org's.
+- Decision: a Reviewer can accept/reject link suggestions but cannot create projects, evidence, applicability decisions or findings.
+- Decision: only links on the CURRENT evidence version count toward coverage; replacing a file means re-linking.
+- Candidate search is Postgres full-text (OR of requirement title/category/expected-evidence words). Matcher quotes are verified like requirement quotes; unmatched quotes are kept flagged, invented chunk ids dropped.
+- Not built: evidence upload and download routes (need R2), parse/chunk task wiring for evidence, the matching job, the link review screen and PDF pane, project pages.

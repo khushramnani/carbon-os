@@ -1,20 +1,8 @@
-﻿import { and, desc, eq, isNull } from "drizzle-orm";
-import type { PgDatabase } from "drizzle-orm/pg-core";
-import { auditEvents, organizationMembers, organizations, profiles, projects } from "./schema.ts";
+import { and, desc, eq, isNull, or } from "drizzle-orm";
+import { audit, type Db, NotFoundError, type OrgContext, requireWrite } from "./internal.ts";
+import { auditEvents, methodologies, methodologyVersions, organizationMembers, organizations, profiles, projects } from "./schema.ts";
 
-// ponytail: only this module touches tables; callers get repositories bound to an OrgContext, never the raw client.
-export type Db = PgDatabase<any, any, any>;
-export type Role = "owner" | "member" | "reviewer";
-export type OrgContext = { userId: string; orgId: string; role: Role };
-
-export class ForbiddenError extends Error {}
-
-const canWrite = (ctx: OrgContext) => ctx.role === "owner" || ctx.role === "member";
-const requireWrite = (ctx: OrgContext) => { if (!canWrite(ctx)) throw new ForbiddenError("role cannot write"); };
-
-async function audit(tx: Db, ctx: OrgContext, action: string, entityType: string, entityId: string, metadata?: unknown) {
-  await tx.insert(auditEvents).values({ orgId: ctx.orgId, actorId: ctx.userId, action, entityType, entityId, metadata });
-}
+export { ForbiddenError, NotFoundError, type Db, type OrgContext, type Role } from "./internal.ts";
 
 // Sign-up: profile + organization + owner membership + audit, in one transaction.
 export async function signUp(db: Db, input: { userId: string; displayName: string; orgName: string }) {
@@ -40,7 +28,17 @@ export type ProjectInput = {
   startDate?: string | null;
   creditingPeriodStart?: string | null;
   creditingPeriodEnd?: string | null;
+  methodologyVersionId?: string | null;
 };
+
+// A project may use a public methodology or its own org's private one, never another org's.
+async function assertVersionVisible(db: Db, ctx: OrgContext, versionId?: string | null) {
+  if (!versionId) return;
+  const [v] = await db.select({ id: methodologyVersions.id }).from(methodologyVersions)
+    .innerJoin(methodologies, eq(methodologies.id, methodologyVersions.methodologyId))
+    .where(and(eq(methodologyVersions.id, versionId), or(isNull(methodologies.orgId), eq(methodologies.orgId, ctx.orgId))));
+  if (!v) throw new NotFoundError("methodology version not found");
+}
 
 export function projectsRepo(db: Db, ctx: OrgContext) {
   const mine = eq(projects.orgId, ctx.orgId);
@@ -53,6 +51,7 @@ export function projectsRepo(db: Db, ctx: OrgContext) {
     },
     async create(input: ProjectInput) {
       requireWrite(ctx);
+      await assertVersionVisible(db, ctx, input.methodologyVersionId);
       return db.transaction(async (tx) => {
         const [p] = await tx.insert(projects).values({ ...input, orgId: ctx.orgId, createdBy: ctx.userId }).returning();
         await audit(tx, ctx, "project.created", "project", p.id);
@@ -61,6 +60,7 @@ export function projectsRepo(db: Db, ctx: OrgContext) {
     },
     async update(id: string, input: Partial<ProjectInput>) {
       requireWrite(ctx);
+      await assertVersionVisible(db, ctx, input.methodologyVersionId);
       return db.transaction(async (tx) => {
         const [p] = await tx.update(projects).set(input)
           .where(and(mine, eq(projects.id, id), isNull(projects.archivedAt))).returning();

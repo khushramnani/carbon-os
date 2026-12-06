@@ -1,0 +1,18 @@
+import type { PgDatabase } from "drizzle-orm/pg-core";
+import { auditEvents } from "./schema.ts";
+
+// ponytail: only the repo modules touch tables; callers get repositories bound to an OrgContext, never the raw client.
+export type Db = PgDatabase<any, any, any>;
+export type Role = "owner" | "member" | "reviewer";
+export type OrgContext = { userId: string; orgId: string; role: Role };
+
+export class ForbiddenError extends Error {}
+export class NotFoundError extends Error {}
+
+export const requireWrite = (ctx: OrgContext) => {
+  if (ctx.role !== "owner" && ctx.role !== "member") throw new ForbiddenError("role cannot write");
+};
+
+export async function audit(tx: Db, ctx: OrgContext, action: string, entityType: string, entityId: string, metadata?: unknown) {
+  await tx.insert(auditEvents).values({ orgId: ctx.orgId, actorId: ctx.userId, action, entityType, entityId, metadata });
+}
