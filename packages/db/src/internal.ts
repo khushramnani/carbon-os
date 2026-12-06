@@ -9,6 +9,9 @@ export type OrgContext = { userId: string; orgId: string; role: Role; readOnly?:
 export class ForbiddenError extends Error {}
 export class NotFoundError extends Error {}
 export class InvalidTransitionError extends Error {}
+// Messages of these are written by us and safe to show to the user. Anything else is an internal error.
+export class ValidationError extends Error {}
+export class BudgetExceededError extends Error {}
 
 // Review actions are open to every role, but never in a read-only (demo) organization.
 export const requireMember = (ctx: OrgContext) => {

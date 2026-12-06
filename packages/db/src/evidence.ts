@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { audit, type Db, InvalidTransitionError, NotFoundError, type OrgContext, requireMember, requireWrite } from "./internal.ts";
+import { audit, type Db, InvalidTransitionError, NotFoundError, type OrgContext, requireMember, requireWrite, ValidationError } from "./internal.ts";
 import {
   evidenceFiles, evidenceItems, files, findingEvidence, findingObservations, findingRequirements, findingReviews, findings,
   methodologyRequirements, monitoringDatasets, monitoringObservations, projectRequirements, projects, requirementEvidenceLinks,
@@ -262,7 +262,7 @@ export function findingsRepo(db: Db, ctx: OrgContext) {
     // Any member may raise a finding by hand, a Reviewer included: it is a reviewing act, and origin is recorded as Person.
     async addManual(projectId: string, input: { title: string; explanation: string; severity: "high" | "medium" | "low" } & Sources) {
       requireMember(ctx);
-      if (!input.title.trim() || !input.explanation.trim()) throw new Error("title and explanation are required");
+      if (!input.title.trim() || !input.explanation.trim()) throw new ValidationError("title and explanation are required");
       const p = await getProject(db, ctx, projectId);
       await assertSources(db, ctx, p, input);
       return db.transaction(async (tx) => {
@@ -281,7 +281,7 @@ export function findingsRepo(db: Db, ctx: OrgContext) {
       if (!f) throw new NotFoundError("finding not found");
       const ok = f.status === "open" ? decision !== "open" : decision === "open";
       if (!ok) throw new InvalidTransitionError(`cannot go from ${f.status} to ${decision}`);
-      if (decision === "dismissed" && !note?.trim()) throw new Error("a reason is required to dismiss a finding");
+      if (decision === "dismissed" && !note?.trim()) throw new ValidationError("a reason is required to dismiss a finding");
       return db.transaction(async (tx) => {
         await tx.insert(findingReviews).values({ findingId, reviewerId: ctx.userId, decision, note });
         const [row] = await tx.update(findings).set({ status: decision }).where(and(eq(findings.id, findingId), eq(findings.status, f.status))).returning();

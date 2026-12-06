@@ -2,7 +2,7 @@ import { and, desc, eq, isNull, or } from "drizzle-orm";
 import { audit, type Db, NotFoundError, type OrgContext, requireWrite } from "./internal.ts";
 import { auditEvents, methodologies, methodologyVersions, organizationMembers, organizations, profiles, projects } from "./schema.ts";
 
-export { ForbiddenError, InvalidTransitionError, NotFoundError, type Db, type OrgContext, type Role } from "./internal.ts";
+export { BudgetExceededError, ForbiddenError, InvalidTransitionError, NotFoundError, ValidationError, type Db, type OrgContext, type Role } from "./internal.ts";
 
 // Sign-up: profile + organization + owner membership + audit, in one transaction.
 export async function signUp(db: Db, input: { userId: string; displayName: string; orgName: string }) {

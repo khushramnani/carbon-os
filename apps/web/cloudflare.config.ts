@@ -1,4 +1,4 @@
-﻿import { bindings, defineConfig, defineWorker } from "cf/config";
+import { bindings, defineConfig, defineWorker } from "cf/config";
 
 export default defineConfig({
   worker: defineWorker({
@@ -14,6 +14,7 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       JOBS: bindings.queue({ name: "carbonos-jobs" }),
       FILES: bindings.r2({ name: "carbonos-files" }),
+      SPIKE_TOKEN: bindings.secret(), // set only to exercise the spike routes; unset = routes answer 404
     },
   }),
 });

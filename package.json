@@ -1,14 +1,21 @@
 {
-  "name": "carbonos",
-  "private": true,
-  "packageManager": "pnpm@10.34.7",
-  "scripts": {
-    "dev": "pnpm --filter web dev",
-    "typecheck": "pnpm -r --if-present typecheck",
-    "lint": "biome lint",
-    "test": "pnpm -r --if-present test"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "^2.6.10"
-  }
+    "name":  "carbonos",
+    "private":  true,
+    "packageManager":  "pnpm@10.34.7",
+    "scripts":  {
+                    "dev":  "pnpm --filter web dev",
+                    "typecheck":  "pnpm -r --if-present typecheck",
+                    "lint":  "biome lint",
+                    "test":  "pnpm -r --if-present test"
+                },
+    "devDependencies":  {
+                            "@biomejs/biome":  "^2.6.10"
+                        },
+    "pnpm":  {
+                 "overrides":  {
+                                   "fflate":  "\u003e=0.7.5",
+                                   "ws":  "\u003e=8.23.0",
+                                   "@esbuild-kit/core-utils\u003eesbuild":  "^0.25.0"
+                               }
+             }
 }
