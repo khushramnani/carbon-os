@@ -13,5 +13,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm --filter web exec cf workers types
-            - run: pnpm typecheck
+      - run: pnpm typecheck
       - run: pnpm test
