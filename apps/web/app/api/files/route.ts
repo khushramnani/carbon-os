@@ -8,7 +8,7 @@ export async function POST(req: Request) {
 
   const id = crypto.randomUUID();
   const [forR2, forHash] = req.body.tee();
-  const digest = new crypto.DigestStream("SHA-256");
+  const digest = new (crypto as unknown as { DigestStream: new (alg: string) => DigestStream }).DigestStream("SHA-256") // DOM lib shadows the Workers crypto type;
   const fixed = new FixedLengthStream(len);
   const [obj] = await Promise.all([
     files().put(`spike/${id}`, fixed.readable, { httpMetadata: { contentType: req.headers.get("content-type") ?? "application/octet-stream" } }),
@@ -18,3 +18,4 @@ export async function POST(req: Request) {
   const sha256 = [...new Uint8Array(await digest.digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
   return Response.json({ id, size: obj.size, sha256 });
 }
+

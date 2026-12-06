@@ -4,7 +4,7 @@
   "packageManager": "pnpm@10.34.7",
   "scripts": {
     "dev": "pnpm --filter web dev",
-    "typecheck": "pnpm --filter @carbonos/db typecheck",
+    "typecheck": "pnpm -r --if-present typecheck",
     "lint": "biome lint",
     "test": "pnpm -r --if-present test"
   },

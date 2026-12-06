@@ -18,3 +18,7 @@ Date: 2026-12-06. Status: accepted.
 - R2 upload spike (local only): `POST /api/files` tees the body into R2 (FixedLengthStream) and a `crypto.DigestStream` SHA-256; `GET /api/files/:id` streams back. 25 MB roundtrip locally: hashes identical. Needs Content-Length. Over-limit 413 path not yet confirmed (local dev proxy errored instead). Not deployed: the `FILES` binding in `cloudflare.config.ts` makes web deploys fail until R2 is enabled and `carbonos-files` exists.
 - JWT: `apps/web/lib/auth.ts` verifies Supabase JWTs against JWKS (jose); 4 unit checks pass with a local key. `/api/whoami` needs `SUPABASE_URL` set.
 - Gemini: `packages/platform/src/ai.ts` `StructuredExtractor` over fetch, temperature 0, Zod-derived schema; 5 mocked checks pass. Not yet called live (no key).
+
+## Phase 1 notes
+- DB tests run on PGlite (in-process Postgres), so the isolation suite needs no Supabase. Migrations are Drizzle-generated plus one custom SQL file (deny-all RLS, append-only audit triggers). Not yet run against real Supabase/Hyperdrive.
+- UI: plain CSS variables (tokens contrast-checked at 4.5:1 for all text/background pairs, both themes), no Tailwind/shadcn yet; web fonts not loaded (system fallback). Banned UI words live in docs/banned-words.txt (not yet enforced).
