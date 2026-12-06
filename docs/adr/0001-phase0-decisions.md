@@ -42,3 +42,10 @@ Date: 2026-12-06. Status: accepted.
 - Lifecycle: open -> resolved/dismissed and back to open; dismissing needs a reason; finding_reviews is append-only (trigger). Decision: any member including a Reviewer may review findings and raise manual findings; only owner/member may import datasets or run detectors.
 - Chart: SVG with diamond markers for flagged points plus a table alternative. Dashboard shows labelled SAMPLE data only; replace when projects exist.
 - Not built: CSV upload route and column-mapping screen (need R2/auth), the job that runs detectors, finding list/detail screens, persistence for date facts.
+
+## Phase 5 notes
+- Summary/dashboard: db returns plain inputs (`summaryInputs`, `dashboardRows`), core `buildSummary` shapes them. Counts first, open findings by severity, and unreviewed AI (pending requirements + pending links + open AI findings) are always shown. Recent activity is audit events about the project's own records. Dashboard is N+1 queries per project; fine for a few projects.
+- Provenance graph: `provenanceGraph` builds nodes/edges from joins only (project, version, requirements, evidence versions, findings, decisions). Collapsed by category by default; category filter; left-to-right column layout; list alternative generated from the same graph. DEVIATION from the plan: drawn as plain SVG, not `@xyflow/react`. Add xyflow when pan/zoom/drag is needed.
+- Report: print-styled static HTML (all dynamic values escaped, wording tested against the banned-words list) and a requirements CSV with spreadsheet formula-injection guarding. Reports are generated on demand; the `reports` table is not created (nothing to store yet).
+- Gallery at /design uses SAMPLE data.
+- Not built: API routes serving report/CSV/graph (need auth + Hyperdrive), real project/dashboard pages, graph expand/filter controls, the Playwright journey (needs the app wired end to end; blueprint section 14 is not in the audit doc).
