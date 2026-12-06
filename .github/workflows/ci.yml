@@ -12,5 +12,6 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
-      - run: pnpm --filter web exec cf workers types`n      - run: pnpm typecheck
+      - run: pnpm --filter web exec cf workers types
+            - run: pnpm typecheck
       - run: pnpm test
