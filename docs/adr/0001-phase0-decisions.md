@@ -13,3 +13,5 @@ Date: 2026-12-06. Status: accepted.
 - `cloudflare.config.ts` needs Node >= 22.18 (native type stripping). On 22.17, set `NODE_OPTIONS=--experimental-strip-types`.
 - Deployed web Worker (Server Component + route handler) to Cloudflare Workers; both routes verified live. Deploy uses the `cf` CLI (`cf auth login`), separate from wrangler, and also needs the Node type-stripping flag.
 - Worker renamed `carbon-os`; account workers.dev subdomain changed to `khushramnani`. Live at https://carbon-os.khushramnani.workers.dev.
+- Queues: created `carbonos-jobs` and `carbonos-jobs-dlq`. Web Worker produces via `POST /api/jobs` (`?fail=1` forces failure); `carbon-os-processor` consumes (max_retries 2, DLQ set). Observed 3 attempts then exception. DLQ arrival not yet read back directly. Processor uses plain wrangler config (`cf deploy` needs a Vite/wrangler dev server). Free plan queues: 10k ops/day, 24h retention.
+- R2: not enabled on the account yet (API error 10042); owner must enable it in the dashboard.

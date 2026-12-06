@@ -1,0 +1,14 @@
+{
+  "name": "processor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "latest",
+    "cf": "1.0.0-rc.7",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.171.0"
+  }
+}

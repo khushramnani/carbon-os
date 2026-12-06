@@ -1,0 +1,10 @@
+﻿{
+  "name": "carbon-os-processor",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-06",
+  "queues": {
+    "consumers": [
+      { "queue": "carbonos-jobs", "dead_letter_queue": "carbonos-jobs-dlq", "max_retries": 2, "max_batch_size": 1 }
+    ]
+  }
+}
