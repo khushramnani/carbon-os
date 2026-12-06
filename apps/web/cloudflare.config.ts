@@ -13,6 +13,7 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       JOBS: bindings.queue({ name: "carbonos-jobs" }),
+      FILES: bindings.r2({ name: "carbonos-files" }),
     },
   }),
 });

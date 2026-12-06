@@ -1,0 +1,1 @@
+﻿{ "name": "@carbonos/platform", "private": true, "type": "module", "exports": { "./ai": "./src/ai.ts" }, "scripts": { "test": "node --experimental-strip-types --test src/ai.test.ts" }, "dependencies": { "zod": "^4.0.0" } }
